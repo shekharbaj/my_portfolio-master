@@ -3,10 +3,31 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ExternalLink, Lock, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { ImageWithFallback } from '../components/ImageWithFallback';
+import { LaptopMockup } from '../components/LaptopMockup';
+import { PhoneMockup } from '../components/PhoneMockup';
 import { projects, getProjectSlug } from '../data/projects';
 import { projectLocalAssets } from '../data/projectAssets';
 
-const filterCategories = ['All', 'Web', 'Mobile', 'Travel', 'Fintech', 'Enterprise', 'AI'];
+const filterCategories = ['All', 'Web', 'Mobile', 'AI', 'Fintech', 'Enterprise', 'Travel'];
+
+const previewThemes: Record<string, { gradient: string; accent: string; device: 'desktop' | 'tablet' | 'mobile'; cards: [string, string] }> = {
+  '13': { gradient: 'linear-gradient(135deg, #eef2ff 0%, #ddd6fe 45%, #f5f3ff 100%)', accent: '#6366f1', device: 'desktop', cards: ['Trust score', 'Guardrails active'] },
+  '5': { gradient: 'linear-gradient(135deg, #ecfeff 0%, #cffafe 45%, #f0fdfa 100%)', accent: '#0891b2', device: 'tablet', cards: ['Portfolio telemetry', 'Audit trail'] },
+  '4': { gradient: 'linear-gradient(135deg, #fff7ed 0%, #fed7aa 45%, #fffbeb 100%)', accent: '#ea580c', device: 'desktop', cards: ['Branch overview', 'Cash drawer'] },
+  '12': { gradient: 'linear-gradient(135deg, #fdf2f8 0%, #fbcfe8 45%, #faf5ff 100%)', accent: '#db2777', device: 'mobile', cards: ['Nearby events', 'Scan to explore'] },
+  '26': { gradient: 'linear-gradient(135deg, #eff6ff 0%, #bfdbfe 45%, #f0f9ff 100%)', accent: '#2563eb', device: 'mobile', cards: ['Fare comparison', 'Biometric sign-in'] },
+  '27': { gradient: 'linear-gradient(135deg, #f0fdf4 0%, #bbf7d0 45%, #f7fee7 100%)', accent: '#16a34a', device: 'desktop', cards: ['Store finder', 'Local offers'] },
+  '28': { gradient: 'linear-gradient(135deg, #fefce8 0%, #fef08a 45%, #fff7ed 100%)', accent: '#ca8a04', device: 'tablet', cards: ['Case intake', 'Decision path'] },
+};
+
+function getPreviewTheme(project: (typeof projects)[number]) {
+  return previewThemes[project.id] ?? {
+    gradient: 'linear-gradient(135deg, #f8fafc 0%, #cbd5e1 45%, #f1f5f9 100%)',
+    accent: '#64748b',
+    device: project.categories.includes('Mobile') ? 'mobile' : 'desktop',
+    cards: ['Design system', 'User flow'],
+  } as const;
+}
 
 const PROJECT_DATE_ORDER = [
   '13', // Coforge Trust AI
@@ -35,9 +56,9 @@ const sortedProjects = [...projects].sort((a, b) => {
 function SectionBadge({ children }: { children: React.ReactNode }) {
   return (
     <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full border mb-5"
-      style={{ background: 'rgba(214,139,66,0.08)', borderColor: 'rgba(214,139,66,0.25)' }}>
-      <div className="w-1.5 h-1.5 rounded-full bg-[#D68B42]" />
-      <span className="text-xs text-[#D68B42] tracking-wider uppercase">{children}</span>
+      style={{ background: 'rgba(99,102,241,0.08)', borderColor: 'rgba(99,102,241,0.25)' }}>
+      <div className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />
+      <span className="text-xs text-[var(--accent)] tracking-wider uppercase">{children}</span>
     </div>
   );
 }
@@ -56,20 +77,29 @@ export function Work() {
 
         {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7 }}
+          transition={{ type: 'spring', stiffness: 220, damping: 24 }}
           className="text-center mb-14"
         >
           <SectionBadge>Portfolio</SectionBadge>
-          <h1 className="mb-4" style={{ color: 'var(--text-primary)', fontFamily: '"DM Serif Display", serif', fontSize: 'clamp(2.5rem, 5vw, 4rem)', lineHeight: 1.15 }}>
-            All{' '}
-            <span className="italic" style={{ color: 'var(--accent-gold)' }}>
-              Projects
+          <h1
+            className="mb-4"
+            style={{
+              color: 'var(--text-primary)',
+              fontFamily: 'var(--font-display)',
+              letterSpacing: '-0.03em',
+              fontSize: 'clamp(2.4rem, 4.8vw, 3.8rem)',
+              lineHeight: 1.1,
+            }}
+          >
+            Selected Work{' '}
+            <span style={{ color: 'var(--accent)' }}>
+              Showcase
             </span>
           </h1>
-          <p className="max-w-xl mx-auto" style={{ lineHeight: 1.8, color: 'var(--text-muted)' }}>
-            Selected case studies across enterprise AI, fintech, government, travel, and Web3.
+          <p className="max-w-xl mx-auto text-base" style={{ lineHeight: 1.65, color: 'var(--text-muted)' }}>
+            Enterprise AI platforms, conversational interfaces, institutional fintech, design systems, and large-scale consumer products.
           </p>
         </motion.div>
 
@@ -77,15 +107,16 @@ export function Work() {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
+          transition={{ delay: 0.15 }}
           className="flex flex-wrap justify-center gap-2 mb-12"
         >
           {filterCategories.map((cat) => (
             <button
               key={cat}
               onClick={() => setActiveFilter(cat)}
-              className="px-5 py-2 rounded-full text-sm font-medium transition-all duration-300"
+              className="px-4 py-2 rounded-xl text-xs font-medium transition-all duration-200 cursor-pointer"
               style={{
+                fontFamily: 'var(--font-mono)',
                 background: activeFilter === cat ? 'var(--cta-bg)' : 'var(--bg-secondary)',
                 color: activeFilter === cat ? 'var(--cta-text)' : 'var(--text-muted)',
                 border: `1px solid ${activeFilter === cat ? 'var(--cta-bg)' : 'var(--border-dark)'}`,
@@ -110,70 +141,98 @@ export function Work() {
                 className="h-full"
               >
                 <button
-                  className="group relative rounded-2xl overflow-hidden border flex flex-col transition-all duration-300 cursor-pointer w-full text-left h-full"
+                  className="group relative rounded-2xl overflow-hidden border flex flex-col transition-all duration-300 cursor-pointer w-full text-left h-full hover:-translate-y-1 hover:border-[var(--accent)]"
                   style={{ background: 'var(--bg-secondary)', borderColor: 'var(--border-dark)' }}
                   onClick={() => navigate(`/work/${getProjectSlug(project)}`)}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.borderColor = 'rgba(214,139,66,0.35)';
-                    (e.currentTarget as HTMLElement).style.boxShadow = '0 20px 60px rgba(214,139,66,0.1)';
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-dark)';
-                    (e.currentTarget as HTMLElement).style.boxShadow = 'none';
-                  }}
                   aria-label={`View ${project.title} project details`}
                 >
-                  {/* Image */}
-                  <div className="relative aspect-[4/3] overflow-hidden">
-                    <ImageWithFallback
-                      src={projectLocalAssets[project.id] ?? project.image}
-                      alt={project.title}
-                      className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 ${
-                        project.id === '13' ? 'object-top' : ''
-                      }`}
-                    />
-                    <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, var(--bg-secondary) 0%, rgba(0,0,0,0.1) 50%, transparent 100%)' }} />
+                  {/* Ambient branded project preview */}
+                  {(() => {
+                    const preview = getPreviewTheme(project);
+                    const frameClass = preview.device === 'mobile'
+                      ? 'w-[31%] max-w-[150px] aspect-[9/18.5] rounded-[1.35rem] border-[5px]'
+                      : preview.device === 'tablet'
+                        ? 'w-[72%] aspect-[4/3] rounded-xl border-[5px]'
+                        : 'w-[78%] aspect-[16/10] rounded-lg border-[5px]';
 
-                    {/* Gold tint hover overlay */}
-                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                      style={{ background: 'rgba(214,139,66,0.12)' }} />
+                    return (
+                      <div className="relative aspect-[4/3] overflow-hidden flex items-center justify-center isolate" style={{ background: preview.gradient }}>
+                        <div className="absolute -top-16 -right-12 w-56 h-56 rounded-full opacity-50 blur-3xl" style={{ background: preview.accent }} />
+                        <div className="absolute -bottom-20 -left-12 w-64 h-64 rounded-full opacity-30 blur-3xl" style={{ background: '#ffffff' }} />
 
-                    {/* NDA overlay */}
-                    {project.isNDA && (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center"
-                        style={{ background: 'rgba(10,10,10,0.75)', backdropFilter: 'blur(2px)' }}>
-                        <Lock className="w-6 h-6 text-[#D68B42] mb-2" />
-                        <span className="text-[#D68B42] text-xs font-medium tracking-wider uppercase">NDA Protected</span>
-                        <span className="text-[#888888] text-xs mt-1">Details available on request</span>
+                        <div className="relative z-10 flex w-full flex-col items-center transition-transform duration-500 group-hover:-translate-y-1 group-hover:rotate-[0.5deg]">
+                          {preview.device === 'desktop' ? (
+                            <LaptopMockup
+                              src={projectLocalAssets[project.id] ?? project.image}
+                              alt={`${project.title} interface preview`}
+                              screenClassName={project.id === '13' ? 'object-top' : ''}
+                              className="w-[94%]"
+                            />
+                          ) : preview.device === 'mobile' ? (
+                            <PhoneMockup
+                              src={projectLocalAssets[project.id] ?? project.image}
+                              alt={`${project.title} interface preview`}
+                              className="w-[31%] max-w-[150px]"
+                            />
+                          ) : (
+                          <div className={`relative overflow-hidden shadow-2xl ${frameClass}`} style={{ borderColor: 'rgba(30,41,59,.72)', background: '#1e293b', boxShadow: `0 24px 45px ${preview.accent}40` }}>
+                          {preview.device !== 'mobile' && (
+                            <div className="flex items-center gap-1.5 px-2 py-1.5" style={{ background: '#1e293b' }}>
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#fb7185]" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#facc15]" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80]" />
+                              {preview.device === 'desktop' && <span className="ml-2 h-1.5 flex-1 rounded-full" style={{ background: 'rgba(255,255,255,.2)' }} />}
+                            </div>
+                          )}
+                          <div className="w-full h-full overflow-hidden" style={{ background: 'var(--bg-primary)' }}>
+                            <ImageWithFallback
+                              src={projectLocalAssets[project.id] ?? project.image}
+                              alt={`${project.title} interface preview`}
+                              className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04] ${project.id === '13' ? 'object-top' : ''}`}
+                            />
+                          </div>
+                          </div>
+                          )}
+                        </div>
+
+                        <div className="absolute inset-0 z-30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" style={{ background: 'rgba(99,102,241,0.08)' }} />
+
+                        {project.isNDA && (
+                          <div className="absolute inset-0 z-40 flex flex-col items-center justify-center" style={{ background: 'rgba(10,10,10,0.75)', backdropFilter: 'blur(2px)' }}>
+                            <Lock className="w-6 h-6 text-[var(--accent)] mb-2" />
+                            <span className="text-[var(--accent)] text-xs font-medium tracking-wider uppercase">NDA Protected</span>
+                            <span className="text-[#888888] text-xs mt-1">Details available on request</span>
+                          </div>
+                        )}
+
+                        {!project.isNDA && (
+                          <div className="absolute inset-0 z-40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span className="flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-medium pointer-events-none shadow-lg" style={{ background: 'var(--cta-bg)', color: 'var(--cta-text)' }}>
+                              <span>View Case Study</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </span>
+                          </div>
+                        )}
                       </div>
-                    )}
-
-                    {/* View Case Study hover button (non-NDA) */}
-                    {!project.isNDA && (
-                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <span
-                          className="flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-medium pointer-events-none shadow-lg"
-                          style={{ background: 'var(--cta-bg)', color: 'var(--cta-text)' }}
-                        >
-                          <span>View Case Study</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </span>
-                      </div>
-                    )}
-
-                  </div>
+                    );
+                  })()}
 
                   {/* Card content */}
                   <div className="p-5 space-y-3 flex flex-col flex-1">
-                    <h3 className="group-hover:text-[#D68B42] transition-colors" style={{ color: 'var(--text-primary)', fontFamily: '"DM Serif Display", serif', fontSize: '1.1rem' }}>
-                      {project.title}
-                    </h3>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="group-hover:text-[var(--accent)] transition-colors font-semibold" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display)', letterSpacing: '-0.02em', fontSize: '1.1rem' }}>
+                        {project.title}
+                      </h3>
+                      <span className="text-[11px] shrink-0" style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
+                        {project.categories[0]}
+                      </span>
+                    </div>
                     <p className="text-sm leading-relaxed line-clamp-2" style={{ color: 'var(--text-muted)' }}>{project.description}</p>
-                    <div className="flex flex-wrap gap-1.5 pt-1 items-center justify-between">
+                    <div className="flex flex-wrap gap-1.5 pt-1 items-center justify-between mt-auto">
                       <div className="flex flex-wrap gap-1.5">
                         {project.tags.slice(0, 3).map((tag) => (
-                          <span key={tag} className="px-2 py-0.5 text-xs rounded border"
-                            style={{ background: 'rgba(214,139,66,0.04)', borderColor: 'var(--border-dark)', color: 'var(--text-muted)' }}>
+                          <span key={tag} className="px-2 py-0.5 text-[11px] rounded border"
+                            style={{ background: 'var(--bg-primary)', borderColor: 'var(--border-dark)', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
                             {tag}
                           </span>
                         ))}
@@ -185,7 +244,7 @@ export function Work() {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="flex items-center space-x-1 text-[#888888] hover:text-[#D68B42] transition-colors shrink-0"
+                          className="flex items-center space-x-1 text-[#888888] hover:text-[var(--accent)] transition-colors shrink-0"
                           title="View on Behance"
                         >
                           <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
